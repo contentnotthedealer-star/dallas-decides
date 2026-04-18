@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dallas-decides"
+version = "0.1.0"
+description = "Fetch Dallas City Council voting data from the Socrata Open Data API"
+requires-python = ">=3.11"
+dependencies = [
+    "sodapy>=2.2.0",
+    "pandas>=2.0.0",
+    "python-dotenv>=1.0.0",
+    "requests>=2.31.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-mock>=3.12.0",
+    "ruff>=0.4.0",
+]
+
+[project.scripts]
+dallas-decides = "dallas_decides.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dallas_decides"]
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

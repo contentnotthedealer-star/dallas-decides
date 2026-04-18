@@ -1,0 +1,52 @@
+name: Weekly Council Vote Fetch
+
+on:
+  schedule:
+    # Every Monday at 06:00 UTC (midnight CT)
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Fetch mode"
+        required: false
+        default: "weekly"
+        type: choice
+        options: [weekly, full]
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: pip install uv
+
+      - name: Install dependencies
+        run: uv pip install --system -e ".[dev]"
+
+      - name: Fetch voting data
+        env:
+          SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+          SOCRATA_DOMAIN: ${{ vars.SOCRATA_DOMAIN || 'data.dallas.gov' }}
+          SOCRATA_DATASET_ID: ${{ vars.SOCRATA_DATASET_ID }}
+          DATA_DIR: data
+        run: |
+          dallas-decides fetch \
+            --mode ${{ inputs.mode || 'weekly' }} \
+            --format parquet
+
+      - name: Commit updated data
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "chore: weekly vote data update $(date -u +%Y-%m-%d)"
+          git push
